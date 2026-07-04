@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react';
-import { User, Key, LayoutDashboard, Edit2, Check, BookOpen, GraduationCap } from 'lucide-react';
+import { User, LayoutDashboard, BookOpen, GraduationCap } from 'lucide-react';
 import api from '../services/api';
 
 interface UserProfile {
-    id: number;
     username: string;
-    email: string | null;
-    created_at: string;
     total_cards_count: number;
     studied_cards_count: number;
     learned_cards_count: number;
@@ -15,14 +12,6 @@ interface UserProfile {
 const Profile = () => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
-
-    // const [isEditingEmail, setIsEditingEmail] = useState(false);
-    // const [newEmail, setNewEmail] = useState('');
-
-    const [isEditingPassword, setIsEditingPassword] = useState(false);
-    const [currentPassword, setCurrentPassword] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
@@ -34,9 +23,8 @@ const Profile = () => {
     const fetchProfile = async () => {
         setLoading(true);
         try {
-            const res = await api.get('/auth/me');
+            const res = await api.get('/users/me/stats');
             setProfile(res.data);
-            // setNewEmail(res.data.email || '');
         } catch (err) {
             console.error("Failed to fetch profile", err);
         } finally {
@@ -56,51 +44,6 @@ const Profile = () => {
             setMessage('');
             setError('');
         }, 5000);
-    };
-
-    // const handleSaveEmail = async () => {
-    //     try {
-    //         const res = await api.post('/auth/change-email', { new_email: newEmail });
-    //         handleMessage(res.data.message || 'E-posta güncellendi');
-    //         setIsEditingEmail(false);
-    //         fetchProfile();
-    //     } catch (err: any) {
-    //         const detail = err.response?.data?.detail;
-    //         if (Array.isArray(detail)) {
-    //             handleMessage(detail[0]?.msg || 'E-posta güncellenemedi', true);
-    //         } else {
-    //             handleMessage(typeof detail === 'string' ? detail : 'E-posta güncellenemedi', true);
-    //         }
-    //     }
-    // };
-
-    const handleSavePassword = async () => {
-        if (newPassword.length < 8 || !/\d/.test(newPassword) || !/[a-zA-Z]/.test(newPassword)) {
-            handleMessage('Şifre en az 8 karakter, 1 harf ve 1 sayı içermelidir', true);
-            return;
-        }
-        if (newPassword !== confirmNewPassword) {
-            handleMessage('Yeni şifreler eşleşmiyor', true);
-            return;
-        }
-        try {
-            const res = await api.post('/auth/change-password', {
-                current_password: currentPassword,
-                new_password: newPassword
-            });
-            handleMessage(res.data.message || 'Şifre güncellendi');
-            setIsEditingPassword(false);
-            setCurrentPassword('');
-            setNewPassword('');
-            setConfirmNewPassword('');
-        } catch (err: any) {
-            const detail = err.response?.data?.detail;
-            if (Array.isArray(detail)) {
-                handleMessage(detail[0]?.msg || 'Şifre güncellenemedi', true);
-            } else {
-                handleMessage(typeof detail === 'string' ? detail : 'Şifre güncellenemedi', true);
-            }
-        }
     };
 
     return (
@@ -138,56 +81,6 @@ const Profile = () => {
                                 <span className="font-medium">Toplam Kart:</span>
                                 <span className="text-white ml-auto font-bold">{profile.total_cards_count}</span>
                             </div>
-                        </div>
-
-
-
-                        {/* Password Section */}
-                        <div className="bg-gray-900/50 p-5 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2 text-gray-300 font-medium text-lg">
-                                    <Key size={20} className="text-indigo-400" /> Şifre
-                                </div>
-                                {!isEditingPassword && (
-                                    <button onClick={() => setIsEditingPassword(true)} className="text-indigo-400 hover:text-indigo-300 transition-colors p-1 bg-indigo-500/10 rounded-md">
-                                        <Edit2 size={18} />
-                                    </button>
-                                )}
-                            </div>
-                            {isEditingPassword ? (
-                                <div className="space-y-4 mt-4">
-                                    <input
-                                        type="password"
-                                        placeholder="Mevcut Şifre"
-                                        className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500"
-                                        value={currentPassword} onChange={e => setCurrentPassword(e.target.value)}
-                                    />
-                                    <input
-                                        type="password"
-                                        placeholder="Yeni Şifre"
-                                        className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500"
-                                        value={newPassword} onChange={e => setNewPassword(e.target.value)}
-                                    />
-                                    <input
-                                        type="password"
-                                        placeholder="Yeni Şifre Tekrarı"
-                                        className="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500"
-                                        value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)}
-                                    />
-                                    <div className="flex gap-3">
-                                        <button onClick={handleSavePassword} className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2">
-                                            <Check size={18} /> Kaydet
-                                        </button>
-                                        <button onClick={() => setIsEditingPassword(false)} className="bg-gray-700 hover:bg-gray-600 text-white font-medium px-6 rounded-lg transition-colors flex items-center justify-center">
-                                            İptal
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="text-white tracking-[0.3em] font-mono text-xl mt-1">
-                                    ••••••••
-                                </div>
-                            )}
                         </div>
                     </div>
                 ) : (
