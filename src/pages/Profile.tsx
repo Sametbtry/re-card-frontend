@@ -13,8 +13,6 @@ const Profile = () => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const [message, setMessage] = useState('');
-    const [error, setError] = useState('');
 
     useEffect(() => {
         fetchProfile();
@@ -32,29 +30,12 @@ const Profile = () => {
         }
     };
 
-    const handleMessage = (msg: string, isError: boolean = false) => {
-        if (isError) {
-            setError(msg);
-            setMessage('');
-        } else {
-            setMessage(msg);
-            setError('');
-        }
-        setTimeout(() => {
-            setMessage('');
-            setError('');
-        }, 5000);
-    };
-
     return (
         <div className="flex flex-col items-center py-10 w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="bg-gray-800 border border-gray-700 rounded-2xl w-full max-w-lg p-6 md:p-8 shadow-2xl">
                 <h2 className="text-3xl font-bold pb-2 mb-6 text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400 flex items-center gap-3">
                     <User size={32} className="text-indigo-400" /> Profilim
                 </h2>
-
-                {message && <div className="bg-green-500/20 text-green-300 p-3 rounded-lg mb-6 text-sm border border-green-500/30">{message}</div>}
-                {error && <div className="bg-red-500/20 text-red-300 p-3 rounded-lg mb-6 text-sm border border-red-500/30">{error}</div>}
 
                 {loading ? (
                     <div className="text-center text-gray-400 py-12">Yükleniyor...</div>
