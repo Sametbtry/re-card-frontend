@@ -92,7 +92,7 @@ const Home = () => {
                                 onInfo={localStorage.getItem('token') ? async () => {
                                     const createdDate = new Date(card.created_at || Date.now()).toLocaleDateString('tr-TR');
                                     try {
-                                        const res = await api.get(`/cards/review/progress/${card.id}`);
+                                        const res = await api.get(`/reviews/progress/${card.id}`);
                                         const progress = res.data;
                                         const lastReviewed = progress.last_reviewed_at ? new Date(progress.last_reviewed_at).toLocaleDateString('tr-TR') : 'Hiç tekrar edilmedi';
                                         const nextReview = new Date(progress.next_review_date).toLocaleDateString('tr-TR');
