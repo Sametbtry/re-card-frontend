@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { getErrorMessage } from '../utils/errorHandler';
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -23,12 +24,7 @@ const Login = () => {
             login(response.data.access_token);
             navigate('/library');
         } catch (err: any) {
-            const detail = err.response?.data?.detail;
-            if (Array.isArray(detail)) {
-                setError(detail[0]?.msg || 'Giriş başarısız');
-            } else {
-                setError(typeof detail === 'string' ? detail : 'Giriş başarısız');
-            }
+            setError(getErrorMessage(err, 'Giriş başarısız'));
         }
     };
 

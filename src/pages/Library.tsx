@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import FlashcardComponent from '../components/Flashcard';
 import { PlusCircle, Loader2 } from 'lucide-react';
+import { getErrorMessage } from '../utils/errorHandler';
 
 const Library = () => {
     const [cards, setCards] = useState([]);
@@ -112,8 +113,8 @@ const Library = () => {
             setIsPublic(false);
             setCurrentPage(1); // Reset to first page to see the new/updated card
             fetchCards();
-        } catch (err) {
-            alert('Kart kaydedilirken bir hata oluştu');
+        } catch (err: any) {
+            alert(getErrorMessage(err, 'Kart kaydedilirken bir hata oluştu.'));
         } finally {
             setLoading(false);
         }
