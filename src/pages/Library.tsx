@@ -23,7 +23,7 @@ const Library = () => {
         if (!newWord) return alert("Önce kelimeyi giriniz!");
         setImageLoading(true);
         try {
-            const res = await api.get(`/cards/preview-image?word=${newWord}`);
+            const res = await api.get(`/cards/images/search?word=${newWord}`);
             setNewImageUrl(res.data.image_url || '');
         } catch (e) {
             alert("Görsel bulunamadı");
@@ -73,7 +73,7 @@ const Library = () => {
     const handleInfo = async (card: any) => {
         const createdDate = new Date(card.created_at || Date.now()).toLocaleDateString('tr-TR');
         try {
-            const res = await api.get(`/cards/review/progress/${card.id}`);
+            const res = await api.get(`/reviews/progress/${card.id}`);
             const progress = res.data;
             const lastReviewed = progress.last_reviewed_at ? new Date(progress.last_reviewed_at).toLocaleDateString('tr-TR') : 'Hiç tekrar edilmedi';
             const nextReview = new Date(progress.next_review_date).toLocaleDateString('tr-TR');
