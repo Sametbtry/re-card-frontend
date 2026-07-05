@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import { getErrorMessage } from '../utils/errorHandler';
 
 const Register = () => {
     const [username, setUsername] = useState('');
@@ -23,12 +24,7 @@ const Register = () => {
             await api.post('/auth/register', { username: username.trim(), password });
             navigate('/login');
         } catch (err: any) {
-            const detail = err.response?.data?.detail;
-            if (Array.isArray(detail)) {
-                setError(detail[0]?.msg || 'Kayıt başarısız');
-            } else {
-                setError(typeof detail === 'string' ? detail : 'Kayıt başarısız');
-            }
+            setError(getErrorMessage(err, 'Kayıt başarısız'));
         }
     };
 

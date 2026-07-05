@@ -18,7 +18,7 @@ const Review = () => {
     useEffect(() => {
         const fetchDueCards = async () => {
             try {
-                const res = await api.get('/cards/review/due_cards');
+                const res = await api.get('/reviews/due');
                 setDueCards(res.data);
             } catch (err) {
                 console.error(err);
@@ -32,7 +32,7 @@ const Review = () => {
     const handleReview = async (grade: number) => {
         const currentCard = dueCards[currentCardIndex];
         try {
-            await api.post(`/cards/review/${currentCard.id}`, { grade });
+            await api.put('/reviews', { card_id: currentCard.id, grade });
 
             setTimeout(() => {
                 setCurrentCardIndex(prev => prev + 1);

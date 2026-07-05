@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import FlashcardComponent from '../components/Flashcard';
 import { PlusCircle, Loader2 } from 'lucide-react';
+import { getErrorMessage } from '../utils/errorHandler';
 
 const Library = () => {
     const [cards, setCards] = useState([]);
@@ -23,7 +24,7 @@ const Library = () => {
         if (!newWord) return alert("Önce kelimeyi giriniz!");
         setImageLoading(true);
         try {
-            const res = await api.get(`/cards/preview-image?word=${newWord}`);
+            const res = await api.get(`/cards/images/search?word=${newWord}`);
             setNewImageUrl(res.data.image_url || '');
         } catch (e) {
             alert("Görsel bulunamadı");
@@ -73,7 +74,7 @@ const Library = () => {
     const handleInfo = async (card: any) => {
         const createdDate = new Date(card.created_at || Date.now()).toLocaleDateString('tr-TR');
         try {
-            const res = await api.get(`/cards/review/progress/${card.id}`);
+            const res = await api.get(`/reviews/progress/${card.id}`);
             const progress = res.data;
             const lastReviewed = progress.last_reviewed_at ? new Date(progress.last_reviewed_at).toLocaleDateString('tr-TR') : 'Hiç tekrar edilmedi';
             const nextReview = new Date(progress.next_review_date).toLocaleDateString('tr-TR');
@@ -112,8 +113,8 @@ const Library = () => {
             setIsPublic(false);
             setCurrentPage(1); // Reset to first page to see the new/updated card
             fetchCards();
-        } catch (err) {
-            alert('Kart kaydedilirken bir hata oluştu');
+        } catch (err: any) {
+            alert(getErrorMessage(err, 'Kart kaydedilirken bir hata oluştu.'));
         } finally {
             setLoading(false);
         }
