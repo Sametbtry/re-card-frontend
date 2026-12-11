@@ -11,8 +11,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Flashcard PWA',
-        short_name: 'Flashcards',
+        name: 'ReCard',
+        short_name: 'ReCard',
         description: 'English Flashcard & SRS App',
         theme_color: '#242424',
         background_color: '#242424',
