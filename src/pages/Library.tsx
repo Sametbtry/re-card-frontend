@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import FlashcardComponent from '../components/Flashcard';
-import { PlusCircle, Loader2 } from 'lucide-react';
+import { PlusCircle, Loader2, Search, X, RefreshCw } from 'lucide-react';
 import { getErrorMessage } from '../utils/errorHandler';
+
+const MIN_SEARCH_LENGTH = 3;
 
 const Library = () => {
     const [cards, setCards] = useState([]);
@@ -15,17 +17,25 @@ const Library = () => {
     const [isPublic, setIsPublic] = useState(false);
     const [loading, setLoading] = useState(false);
     const [imageLoading, setImageLoading] = useState(false);
+    const [imagePage, setImagePage] = useState(1);
     const [editingCardId, setEditingCardId] = useState<number | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [activeSearchQuery, setActiveSearchQuery] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
     const cardsPerPage = 8;
 
-    const handleFetchImage = async () => {
-        if (!newWord) return alert("Önce kelimeyi giriniz!");
+    const handleFetchImage = async (targetPage: number = 1) => {
+        const trimmedWord = newWord.trim();
+        if (!trimmedWord) return alert("Önce kelimeyi giriniz!");
         setImageLoading(true);
         try {
-            const res = await api.get(`/cards/images/search?word=${newWord}`);
+            const res = await api.get('/cards/images/search', {
+                params: { word: trimmedWord, page: targetPage },
+            });
             setNewImageUrl(res.data.image_url || '');
+            setImagePage(res.data.page ?? targetPage);
         } catch (e) {
             alert("Görsel bulunamadı");
         } finally {
@@ -33,20 +43,55 @@ const Library = () => {
         }
     };
 
-    const fetchCards = async () => {
+    const handleNextImage = () => {
+        handleFetchImage(imagePage + 1);
+    };
+
+    const fetchCards = async (signal?: AbortSignal) => {
+        setIsSearching(true);
         try {
             const skip = (currentPage - 1) * cardsPerPage;
-            const res = await api.get(`/cards?skip=${skip}&limit=${cardsPerPage}`);
+            const params: Record<string, string | number> = {
+                skip,
+                limit: cardsPerPage,
+            };
+            if (activeSearchQuery) {
+                params.q = activeSearchQuery;
+            }
+            const res = await api.get('/cards', { params, signal });
             setCards(res.data.items);
             setTotalPages(res.data.total_pages);
-        } catch (err) {
+        } catch (err: any) {
+            if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
+                return;
+            }
             console.error(err);
+        } finally {
+            if (!signal?.aborted) {
+                setIsSearching(false);
+            }
         }
     };
 
     useEffect(() => {
-        fetchCards();
-    }, [currentPage]);
+        const trimmed = searchQuery.trim();
+        const nextQuery = trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : '';
+
+        const timer = setTimeout(() => {
+            if (nextQuery !== activeSearchQuery) {
+                setActiveSearchQuery(nextQuery);
+                setCurrentPage(1);
+            }
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [searchQuery, activeSearchQuery]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchCards(controller.signal);
+        return () => controller.abort();
+    }, [currentPage, activeSearchQuery]);
 
     const handleDeleteCard = async (id: number) => {
         if (window.confirm("Bu kartı silmek istediğinize emin misiniz?")) {
@@ -121,11 +166,52 @@ const Library = () => {
     };
 
     const currentCards = cards;
+    const trimmedSearch = searchQuery.trim();
+    const showMinLengthHint = trimmedSearch.length > 0 && trimmedSearch.length < MIN_SEARCH_LENGTH;
+
+    const handleClearSearch = () => {
+        setSearchQuery('');
+        if (activeSearchQuery) {
+            setActiveSearchQuery('');
+            setCurrentPage(1);
+        }
+    };
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex flex-col md:flex-row justify-between items-center bg-gray-800/50 p-6 rounded-2xl border border-gray-700/50 shadow-lg">
-                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">Kütüphanem</h1>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-gray-800/50 p-6 rounded-2xl border border-gray-700/50 shadow-lg">
+                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400 shrink-0">Kütüphanem</h1>
+                <div className="w-full md:max-w-md">
+                    <div className="relative flex items-center">
+                        <Search size={18} className="absolute left-3.5 text-gray-400 pointer-events-none" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Kelime veya çeviri ara..."
+                            aria-label="Kelime veya çeviri ara"
+                            maxLength={100}
+                            className="w-full bg-gray-900/70 border border-gray-600 rounded-xl py-2.5 pl-10 pr-10 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition-colors"
+                        />
+                        {isSearching ? (
+                            <Loader2 size={18} className="absolute right-3.5 text-indigo-400 animate-spin" />
+                        ) : searchQuery ? (
+                            <button
+                                type="button"
+                                onClick={handleClearSearch}
+                                aria-label="Aramayı temizle"
+                                className="absolute right-3 text-gray-400 hover:text-white transition-colors"
+                            >
+                                <X size={18} />
+                            </button>
+                        ) : null}
+                    </div>
+                    {showMinLengthHint && (
+                        <p className="text-xs text-purple-300/90 mt-1.5 pl-1">
+                            Arama yapmak için en az {MIN_SEARCH_LENGTH} harf giriniz.
+                        </p>
+                    )}
+                </div>
                 <button
                     onClick={() => {
                         if (showAddForm) {
@@ -140,7 +226,7 @@ const Library = () => {
                             setShowAddForm(true);
                         }
                     }}
-                    className="mt-4 md:mt-0 flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-indigo-500/30"
+                    className="w-full md:w-auto flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-indigo-500/30 shrink-0"
                 >
                     <PlusCircle size={20} /> {showAddForm ? 'İptal' : 'Yeni Kart Ekle'}
                 </button>
@@ -154,9 +240,34 @@ const Library = () => {
                             <div className="relative">
                                 <label className="block text-gray-300 mb-1 text-sm font-medium">İngilizce Kelime / Kalıp</label>
                                 <div className="flex gap-2">
-                                    <input type="text" className="w-full bg-gray-900/80 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500 transition-colors" value={newWord} onChange={e => setNewWord(e.target.value)} required placeholder="Örn: Serendipity" />
-                                    <button type="button" onClick={handleFetchImage} disabled={imageLoading} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-lg flex items-center justify-center min-w-[100px] shadow-lg disabled:opacity-50 transition-colors shrink-0">
+                                    <input
+                                        type="text"
+                                        className="w-full bg-gray-900/80 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                                        value={newWord}
+                                        onChange={e => {
+                                            setNewWord(e.target.value);
+                                            setImagePage(1);
+                                        }}
+                                        required
+                                        placeholder="Örn: Serendipity"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleFetchImage(1)}
+                                        disabled={imageLoading}
+                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-lg flex items-center justify-center min-w-[100px] shadow-lg disabled:opacity-50 transition-colors shrink-0"
+                                    >
                                         {imageLoading ? <Loader2 className="animate-spin" size={20} /> : 'Görsel Bul'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleNextImage}
+                                        disabled={imageLoading || !newWord.trim()}
+                                        title="Sonraki görseli getir"
+                                        aria-label="Sonraki görseli getir"
+                                        className="bg-gray-700 hover:bg-indigo-600 text-white px-3 rounded-lg flex items-center justify-center shadow-lg disabled:opacity-50 transition-colors shrink-0"
+                                    >
+                                        <RefreshCw size={18} className={imageLoading ? 'animate-spin' : ''} />
                                     </button>
                                 </div>
                             </div>
@@ -199,9 +310,24 @@ const Library = () => {
                         <FlashcardComponent card={card} onDelete={handleDeleteCard} onEdit={handleEditCard} onInfo={handleInfo} />
                     </div>
                 ))}
-                {cards.length === 0 && !showAddForm && (
-                    <div className="w-full py-16 text-center bg-gray-800/30 rounded-2xl border border-gray-700/50 border-dashed">
-                        <p className="text-gray-400 text-lg">Henüz hiç kartınız yok. Hemen "Yeni Kart Ekle" butonuna tıklayarak ilk kartınızı oluşturun!</p>
+                {cards.length === 0 && !showAddForm && !isSearching && (
+                    <div className="w-full py-16 text-center bg-gray-800/30 rounded-2xl border border-gray-700/50 border-dashed space-y-4">
+                        {activeSearchQuery ? (
+                            <>
+                                <p className="text-gray-300 text-lg">
+                                    &ldquo;<span className="text-indigo-400 font-semibold">{activeSearchQuery}</span>&rdquo; için eşleşen kart bulunamadı.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={handleClearSearch}
+                                    className="px-4 py-2 rounded-xl bg-gray-700/80 hover:bg-indigo-600 text-gray-200 hover:text-white text-sm font-medium transition-colors"
+                                >
+                                    Aramayı Temizle
+                                </button>
+                            </>
+                        ) : (
+                            <p className="text-gray-400 text-lg">Henüz hiç kartınız yok. Hemen &ldquo;Yeni Kart Ekle&rdquo; butonuna tıklayarak ilk kartınızı oluşturun!</p>
+                        )}
                     </div>
                 )}
             </div>
@@ -239,8 +365,8 @@ const Library = () => {
                                         window.scrollTo({ top: 0, behavior: 'smooth' });
                                     }}
                                     className={`w-8 h-8 md:w-10 md:h-10 text-sm md:text-base rounded-xl flex items-center justify-center transition-all ${currentPage === page
-                                            ? 'bg-indigo-600 text-white font-bold shadow-lg shadow-indigo-500/30'
-                                            : 'bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700'
+                                        ? 'bg-indigo-600 text-white font-bold shadow-lg shadow-indigo-500/30'
+                                        : 'bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700'
                                         }`}
                                 >
                                     {page}
