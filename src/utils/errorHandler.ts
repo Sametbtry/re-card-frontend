@@ -5,6 +5,7 @@ export const errorTranslations: Record<string, string> = {
     "Not authorized to delete this card": "Bu kartı silme yetkiniz yok.",
     "Could not validate credentials": "Oturum bilgileri doğrulanamadı.",
     "user already exist": "Bu kullanıcı adı zaten alınmış.",
+    "email already exist": "Bu e-posta adresi zaten kullanımda.",
     "create_user error on crud": "Kullanıcı oluşturulurken bir hata meydana geldi.",
     "Incorrect username or password": "Kullanıcı adı veya şifre hatalı."
 };

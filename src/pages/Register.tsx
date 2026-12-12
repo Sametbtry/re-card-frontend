@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { getErrorMessage } from '../utils/errorHandler';
+import { EMAIL_ERROR_MESSAGE, isValidEmail } from '../utils/validation';
 
 const Register = () => {
     const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
@@ -12,6 +14,13 @@ const Register = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError('');
+
+        const trimmedEmail = email.trim();
+        if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+            setError(EMAIL_ERROR_MESSAGE);
+            return;
+        }
         if (password.length < 8 || !/\d/.test(password) || !/[a-zA-Z]/.test(password)) {
             setError('Şifre en az 8 karakter, 1 harf ve 1 sayı içermelidir');
             return;
@@ -21,7 +30,11 @@ const Register = () => {
             return;
         }
         try {
-            await api.post('/auth/register', { username: username.trim(), password });
+            await api.post('/auth/register', {
+                username: username.trim(),
+                email: trimmedEmail || null,
+                password,
+            });
             navigate('/login');
         } catch (err: any) {
             setError(getErrorMessage(err, 'Kayıt başarısız'));
@@ -41,6 +54,20 @@ const Register = () => {
                             className="w-full bg-gray-900/50 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
                             value={username} onChange={e => setUsername(e.target.value)} required 
                         />
+                    </div>
+                    <div>
+                        <label className="block text-gray-300 mb-1 text-sm">
+                            E-posta <span className="text-gray-400 text-xs">(Opsiyonel)</span>
+                        </label>
+                        <input
+                            type="email"
+                            placeholder="email@example.com"
+                            className="w-full bg-gray-900/50 border border-gray-600 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                            value={email} onChange={e => setEmail(e.target.value)}
+                        />
+                        <p className="text-xs text-gray-400 mt-1">
+                            Günlük kart tekrar hatırlatmaları almak için ekleyebilirsiniz.
+                        </p>
                     </div>
                     <div>
                         <label className="block text-gray-300 mb-1 text-sm">Şifre</label>
