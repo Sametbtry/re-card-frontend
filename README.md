@@ -1,62 +1,92 @@
-# Flashcard PWA - Frontend
+# Re-Card — Frontend
 
-Bu proje, bir Flashcard uygulamasının frontend kısmıdır. Modern web standartlarına uygun olarak **React** ve **TypeScript** kullanılarak geliştirilmiş olup, bir **Progressive Web App (PWA)** olarak yapılandırılmıştır.
+**Re-Card**, Aralıklı Tekrar (**SRS — Spaced Repetition System**) tabanlı, İngilizce kelime öğrenmeye yönelik geliştirilmiş tam yığın (full-stack) bir **Progressive Web App (PWA)** uygulamasıdır. Bu depo, uygulamanın **React** tabanlı istemci (frontend) tarafını içerir.
 
-## 🚀 Özellikler
+- 🌐 **Uygulama:** [re-card.app](https://re-card.app)
+- 🔌 **Backend API:** `https://api.re-card.app/api/v2`
 
-- **PWA (Progressive Web App)**: Cihazlara yüklenebilir (Installable), çevrimdışı (offline) desteği sunan, mobil uygulama hissiyatı veren web mimarisi.
-- **Modern ve Hızlı**: Hızlı derleme ve geliştirme ortamı sunan **Vite** tabanlı altyapı.
-- **Dinamik Tasarım**: Utility-first CSS framework'ü **Tailwind CSS** kullanılarak tasarlanmış tamamen duyarlı (responsive) ve şık arayüzler.
-- **Durum Yönetimi**: React Context API ile yönetilen esnek ve izole global state yönetimi.
-- **Sayfa Yönlendirmeleri**: Güvenli (protected) rotalar ve modern yönlendirmeler için `react-router-dom`.
+---
 
-## 🛠️ Teknolojiler
+## 🛠️ Teknoloji Yığını
 
-- **React 19**
-- **TypeScript**
-- **Vite**
-- **Tailwind CSS**
-- **Axios** (API İstekleri)
-- **Lucide React** (İkonlar)
-- **Vite PWA Plugin** (Service Worker ve Manifest yapılandırması)
+| Alan | Teknoloji |
+| --- | --- |
+| UI Kütüphanesi | **React 19** |
+| Dil | **TypeScript** |
+| Build Aracı | **Vite 8** |
+| Stil | **Tailwind CSS v4** |
+| Yönlendirme | **React Router v7** |
+| HTTP İstemcisi | **Axios** |
+| İkonlar | **Lucide React** |
+| PWA | **vite-plugin-pwa** |
+| Barındırma | **Vercel** |
+
+---
 
 ## 🏛️ Mimari ve Proje Yapısı
 
-Frontend mimarisi; modülerlik, yeniden kullanılabilirlik ve bakım kolaylığı sağlamak üzere bileşen tabanlı (component-based) tasarlanmıştır:
+Bileşen tabanlı (component-based) bir mimariyle modülerlik ve yeniden kullanılabilirlik hedeflenmiştir:
 
-1. **Pages (Sayfalar)**: Yönlendirme (routing) ile doğrudan eşleşen, ekran bazlı ana görünüm dosyalarıdır (Dashboard, Review, Login vb.).
-2. **Components (Bileşenler)**: Sayfaların içinde kullanılan tekrar kullanılabilir, izole edilmiş UI parçalarıdır (Navbar, FlashcardItem, Modal vb.).
-3. **Context (Durum Yönetimi)**: Auth (kimlik doğrulama) gibi global olarak uygulamanın her yerinden erişilmesi gereken state'leri (durumları) barındırır.
-4. **Services (API Entegrasyonu)**: Backend ile haberleşmek için yazılan `Axios` yapılandırması ve API uç noktaları için yazılmış servis fonksiyonları burada soyutlanmıştır.
-
-```bash
+```text
 frontend/
-├── public/           # Statik dosyalar ve manifest.json
+├── public/               # Statik dosyalar, PWA ikonları
 ├── src/
-│   ├── assets/       # Görseller ve ikonlar
-│   ├── components/   # Tekrar kullanılabilir UI bileşenleri
-│   ├── context/      # React Context API dosyaları (Auth vb.)
-│   ├── pages/        # Yönlendirme (Route) sayfaları
-│   ├── services/     # Axios API bağlantıları ve endpoint fonksiyonları
-│   ├── App.tsx       # Ana yönlendirme ve provider sarmalayıcısı
-│   └── main.tsx      # React uygulamasının başlangıç noktası
-├── vite.config.ts    # Vite ve PWA eklentisi yapılandırmaları
-├── eslint.config.js  # Linter kuralları
-└── package.json      # Proje bağımlılıkları ve script'leri
+│   ├── components/       # Flashcard, Navbar, Modal, ConfirmModal, CardStatsModal
+│   ├── context/          # AuthContext (oturum), ToastContext (bildirimler)
+│   ├── pages/            # Home, Login, Register, Library, Review, Profile
+│   ├── services/         # Axios yapılandırması ve API çağrıları
+│   ├── utils/            # Hata yönetimi ve form doğrulama yardımcıları
+│   ├── App.tsx           # Rotalar ve provider sarmalayıcıları
+│   └── main.tsx          # Uygulama giriş noktası
+├── vite.config.ts        # Vite, Tailwind ve PWA eklenti yapılandırması
+└── package.json
 ```
 
-### PWA ve Service Worker Detayları
-Proje, kullanıcıların mobil veya masaüstü cihazlarına bir native uygulama gibi indirebilmesi için `vite-plugin-pwa` kullanır. Bu yapı sayesinde:
-- Cihaz ana ekranına kısayol eklenebilir.
-- Temel statik dosyalar (HTML, CSS, JS) cache'lenerek hızlı yükleme sağlanır.
-- Kullanıcıya çevrimdışı (offline) veya zayıf ağ koşullarında bile hizmet verebilecek altyapı sunulur.
+### Sayfalar
 
-## ⚙️ Kurulum ve Çalıştırma 
+| Rota | Sayfa | Açıklama |
+| --- | --- | --- |
+| `/` | Home | Karşılama ve genel bakış |
+| `/login` | Login | JWT tabanlı giriş |
+| `/register` | Register | Kayıt (opsiyonel e-posta ile) |
+| `/library` | Library | Kart yönetimi, herkese açık kartlar ve akıllı arama |
+| `/review` | Review | SRS tabanlı kart tekrar ekranı |
+| `/profile` | Profile | İstatistikler ve hatırlatıcı e-posta ayarı |
 
-Uygulama zaten deploy edilmiştir, ancak projeyi yerel ortamınızda geliştirip test etmek isterseniz:
+---
 
-1. Depoyu klonlayıp klasöre girin.
-2. `npm install` komutu ile bağımlılıkları yükleyin.
-3. Gerekli çevre değişkenlerini (örneğin `.env` dosyasında `VITE_API_BASE_URL` gibi) backend adresine işaret edecek şekilde ayarlayın.
-4. `npm run dev` ile Vite geliştirme sunucusunu başlatın.
-5. PWA özelliklerini ve Service Worker'ı yerelde test etmek için uygulamanın derlemesini alarak `npm run build && npm run preview` komutunu kullanabilirsiniz.
+## 🚀 Temel Özellikler
+
+### 👤 Kullanıcı Yönetimi ve Profil
+- Kayıt sırasında **opsiyonel e-posta** girişi ve JWT tabanlı oturum yönetimi (`AuthContext`).
+- Profilde **çalışılan / öğrenilmiş / toplam kart** istatistikleri.
+- **Günlük hatırlatıcı e-posta** adresini güncelleme.
+
+### 📚 Kütüphane, Pexels ve Akıllı Arama
+- Kart ekleme, düzenleme, silme ve **herkese açık kartları keşfetme**.
+- **Pexels** entegrasyonu ile kelimeye otomatik görsel bulma ve **sonraki görsele geçiş**.
+- Hem İngilizce kelimede hem Türkçe çeviride **yazım hatası ve aksan toleranslı arama**.
+
+### 🧠 Akıllı Tekrar (SRS) Arayüzü
+- Backend'deki özelleştirilmiş **SM-2 algoritması** ile belirlenen, günü geçmiş kartlara öncelik veren tekrar akışı.
+- **3D kart çevirme animasyonu**.
+- Tarayıcı içi **sesli telaffuz** (`window.speechSynthesis`).
+- Kullanıcıyı bekletmeyen **asenkron (optimistic) kart geçişi**.
+- Modern **modal** ve **toast** bildirimleri.
+
+### 📱 Progressive Web App
+`vite-plugin-pwa` sayesinde uygulama mobil ve masaüstü cihazlara **native uygulama gibi yüklenebilir**:
+- Ana ekrana kısayol ekleme ve tam ekran deneyim.
+- Statik dosyaların service worker ile önbelleğe alınarak hızlı yüklenmesi.
+
+---
+
+## ☁️ Dağıtım
+
+- Frontend, **Vercel** üzerinde barındırılmaktadır: **[re-card.app](https://re-card.app)** / **[www.re-card.app](https://www.re-card.app)**.
+- `re-card.app` alan adının DNS yönetimi **Cloudflare** üzerindedir; backend'e `api.re-card.app` üzerinden (Cloudflare Worker → Azure App Service) erişilir.
+- API adresi, build sırasında `VITE_API_URL` ortam değişkeni ile belirlenir.
+
+| Değişken | Açıklama |
+| --- | --- |
+| `VITE_API_URL` | Backend API taban adresi (ör. `https://api.re-card.app/api/v2`) |
