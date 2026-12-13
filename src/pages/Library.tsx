@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import FlashcardComponent from '../components/Flashcard';
+import CardStatsModal, { type StatsCardInfo } from '../components/CardStatsModal';
+import ConfirmModal from '../components/ConfirmModal';
+import { useToast } from '../context/ToastContext';
 import { PlusCircle, Loader2, Search, X, RefreshCw } from 'lucide-react';
 import { getErrorMessage } from '../utils/errorHandler';
 
@@ -24,11 +27,18 @@ const Library = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeSearchQuery, setActiveSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
+    const [statsCard, setStatsCard] = useState<StatsCardInfo | null>(null);
+    const [cardToDelete, setCardToDelete] = useState<any | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const { showToast } = useToast();
     const cardsPerPage = 8;
 
     const handleFetchImage = async (targetPage: number = 1) => {
         const trimmedWord = newWord.trim();
-        if (!trimmedWord) return alert("Önce kelimeyi giriniz!");
+        if (!trimmedWord) {
+            showToast('Görsel aramak için önce kelimeyi giriniz.', 'warning');
+            return;
+        }
         setImageLoading(true);
         try {
             const res = await api.get('/cards/images/search', {
@@ -37,7 +47,7 @@ const Library = () => {
             setNewImageUrl(res.data.image_url || '');
             setImagePage(res.data.page ?? targetPage);
         } catch (e) {
-            alert("Görsel bulunamadı");
+            showToast('Bu kelime için görsel bulunamadı.', 'warning');
         } finally {
             setImageLoading(false);
         }
@@ -93,14 +103,22 @@ const Library = () => {
         return () => controller.abort();
     }, [currentPage, activeSearchQuery]);
 
-    const handleDeleteCard = async (id: number) => {
-        if (window.confirm("Bu kartı silmek istediğinize emin misiniz?")) {
-            try {
-                await api.delete(`/cards/${id}`);
-                fetchCards(); // Re-fetch the current page to ensure correct pagination
-            } catch (err) {
-                alert("Kart silinirken bir hata oluştu.");
-            }
+    const handleDeleteCard = (card: any) => {
+        setCardToDelete(card);
+    };
+
+    const confirmDeleteCard = async () => {
+        if (!cardToDelete) return;
+        setDeleting(true);
+        try {
+            await api.delete(`/cards/${cardToDelete.id}`);
+            showToast(`"${cardToDelete.word}" kartı silindi.`, 'success');
+            setCardToDelete(null);
+            fetchCards(); // Re-fetch the current page to ensure correct pagination
+        } catch (err: any) {
+            showToast(getErrorMessage(err, 'Kart silinirken bir hata oluştu.'), 'error');
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -116,22 +134,14 @@ const Library = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const handleInfo = async (card: any) => {
-        const createdDate = new Date(card.created_at || Date.now()).toLocaleDateString('tr-TR');
-        try {
-            const res = await api.get(`/reviews/progress/${card.id}`);
-            const progress = res.data;
-            const lastReviewed = progress.last_reviewed_at ? new Date(progress.last_reviewed_at).toLocaleDateString('tr-TR') : 'Hiç tekrar edilmedi';
-            const nextReview = new Date(progress.next_review_date).toLocaleDateString('tr-TR');
-            alert(`Kelime: ${card.word}\nEklenme Tarihi: ${createdDate}\nSon Tekrar: ${lastReviewed}\nSonraki Tekrar: ${nextReview}`);
-        } catch (e) {
-            alert(`Kelime: ${card.word}\nEklenme Tarihi: ${createdDate}\nDurum: Henüz bu kartı çalışmadınız.`);
-        }
+    const handleInfo = (card: any) => {
+        setStatsCard(card);
     };
 
     const handleAddCard = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+        const wasEditing = Boolean(editingCardId);
         try {
             const payload = {
                 word: newWord,
@@ -158,8 +168,9 @@ const Library = () => {
             setIsPublic(false);
             setCurrentPage(1); // Reset to first page to see the new/updated card
             fetchCards();
+            showToast(wasEditing ? 'Kart güncellendi.' : 'Yeni kart oluşturuldu.', 'success');
         } catch (err: any) {
-            alert(getErrorMessage(err, 'Kart kaydedilirken bir hata oluştu.'));
+            showToast(getErrorMessage(err, 'Kart kaydedilirken bir hata oluştu.'), 'error');
         } finally {
             setLoading(false);
         }
@@ -386,6 +397,22 @@ const Library = () => {
                     </button>
                 </div>
             )}
+
+            <CardStatsModal card={statsCard} onClose={() => setStatsCard(null)} />
+
+            <ConfirmModal
+                isOpen={Boolean(cardToDelete)}
+                title="Kartı Sil"
+                highlightText={cardToDelete?.word}
+                description="kartını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+                confirmLabel="Kartı Sil"
+                cancelLabel="İptal"
+                loading={deleting}
+                onConfirm={confirmDeleteCard}
+                onCancel={() => {
+                    if (!deleting) setCardToDelete(null);
+                }}
+            />
         </div>
     );
 };

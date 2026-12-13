@@ -101,7 +101,7 @@ const Profile = () => {
                             </div>
                             <div className="flex items-center gap-3 text-gray-300">
                                 <GraduationCap size={18} className="text-indigo-400" />
-                                <span className="font-medium">Öğrenilen Kart:</span>
+                                <span className="font-medium">Öğrenilmiş Kart:</span>
                                 <span className="text-white ml-auto font-bold">{profile.learned_cards_count}</span>
                             </div>
                             <div className="flex items-center gap-3 text-gray-300">

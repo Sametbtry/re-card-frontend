@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import FlashcardComponent from '../components/Flashcard';
-import { Loader2, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import { Loader2, CheckCircle2 } from 'lucide-react';
 
 interface ReviewCard {
     id: number;
@@ -17,9 +18,8 @@ const Review = () => {
     const [currentCardIndex, setCurrentCardIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [pendingCount, setPendingCount] = useState(0);
-    const [syncError, setSyncError] = useState<string | null>(null);
     const submittedIndicesRef = useRef<Set<number>>(new Set());
-    const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const { showToast } = useToast();
 
     useEffect(() => {
         const fetchDueCards = async () => {
@@ -28,24 +28,13 @@ const Review = () => {
                 setDueCards(res.data);
             } catch (err) {
                 console.error(err);
+                showToast('Tekrar kartları yüklenemedi.', 'error');
             } finally {
                 setLoading(false);
             }
         };
         fetchDueCards();
-
-        return () => {
-            if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
-        };
-    }, []);
-
-    const showSyncError = (message: string) => {
-        setSyncError(message);
-        if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
-        errorTimerRef.current = setTimeout(() => {
-            setSyncError(null);
-        }, 5000);
-    };
+    }, [showToast]);
 
     const handleReview = (grade: number) => {
         const indexToSubmit = currentCardIndex;
@@ -62,7 +51,7 @@ const Review = () => {
             .catch((err) => {
                 console.error('Failed to submit review', err);
                 setDueCards(prev => [...prev, cardToSubmit]);
-                showSyncError(`"${cardToSubmit.word}" kartının tekrarı kaydedilemedi, oturum sonuna eklendi.`);
+                showToast(`"${cardToSubmit.word}" kartının tekrarı kaydedilemedi, oturum sonuna eklendi.`, 'error', 5000);
             })
             .finally(() => {
                 setPendingCount(prev => Math.max(0, prev - 1));
@@ -96,29 +85,9 @@ const Review = () => {
 
     return (
         <div className="max-w-2xl mx-auto py-8">
-            {syncError && (
-                <div
-                    role="alert"
-                    className="mb-6 mx-4 flex items-center justify-between gap-3 bg-red-500/15 border border-red-500/30 text-red-200 px-4 py-3 rounded-xl text-sm shadow-lg"
-                >
-                    <div className="flex items-center gap-2.5">
-                        <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                        <span>{syncError}</span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setSyncError(null)}
-                        aria-label="Uyarıyı kapat"
-                        className="text-red-300 hover:text-white transition-colors shrink-0"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-            )}
-
-            <div className="flex justify-between items-center mb-8 px-4">
-                <h1 className="text-2xl font-bold text-gray-200">Günün Tekrarı</h1>
-                <div className="bg-indigo-900/50 text-indigo-300 font-medium px-4 py-1.5 rounded-full border border-indigo-700/50">
+            <div className="flex justify-between items-center gap-8 mb-8">
+                <h1 className="text-2xl font-bold text-gray-200 whitespace-nowrap">Günün Tekrarı</h1>
+                <div className="bg-indigo-900/50 text-indigo-300 font-medium px-4 py-1.5 rounded-full border border-indigo-700/50 whitespace-nowrap shrink-0">
                     Kart: {currentCardIndex + 1} / {dueCards.length}
                 </div>
             </div>

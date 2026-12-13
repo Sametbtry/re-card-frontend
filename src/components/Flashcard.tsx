@@ -11,7 +11,7 @@ interface FlashcardProps {
         image_url?: string;
     };
     onReview?: (grade: number) => void;
-    onDelete?: (id: number) => void;
+    onDelete?: (card: any) => void;
     onEdit?: (card: any) => void;
     onInfo?: (card: any) => void;
     showControls?: boolean;
@@ -77,7 +77,7 @@ const Flashcard = ({ card, onReview, onDelete, onEdit, onInfo, showControls = fa
                                 </button>
                             )}
                             {onDelete && (
-                                <button onClick={(e) => { e.stopPropagation(); onDelete(card.id); }} className="p-2 bg-red-900/80 text-red-300 backdrop-blur-sm border border-red-500/40 rounded-full hover:bg-red-500 hover:text-white transition-colors" title="Kartı Sil">
+                                <button onClick={(e) => { e.stopPropagation(); onDelete(card); }} className="p-2 bg-red-900/80 text-red-300 backdrop-blur-sm border border-red-500/40 rounded-full hover:bg-red-500 hover:text-white transition-colors" title="Kartı Sil">
                                     <Trash2 size={18} />
                                 </button>
                             )}
